@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة المتهمين والمحبوسية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: rgba(30, 41, 59, 0.75);
+    --border: rgba(255,255,255,0.1);
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --purple: #8b5cf6;
+    --gold: #d4af37;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --input: rgba(15, 23, 42, 0.7);
+  }
+  body.light {
+    --bg: #f1f5f9;
+    --card: rgba(255,255,255,0.97);
+    --border: rgba(0,0,0,0.1);
+    --text: #0f172a;
+    --muted: #475569;
+    --input: #fff;
+  }
+  body.light { background-image: none; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',sans-serif; }
+  body { background-color:var(--bg); background-image: radial-gradient(circle at top right,#1e1b4b,transparent 45%),radial-gradient(circle at bottom left,#7c2d12,transparent 45%); color:var(--text); min-height:100vh; padding:18px; transition:0.3s; }
+  .container { max-width:1500px; margin:auto; }
+  header { background:var(--card); backdrop-filter:blur(12px); border:1px solid var(--border); padding:18px 22px; border-radius:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+  header h1 { font-size:20px; font-weight:900; background:linear-gradient(to left,#fbbf24,#f87171,#60a5fa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .header-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .tab { padding:10px 15px; border-radius:11px; cursor:pointer; font-weight:700; color:var(--muted); background:var(--card); border:1px solid var(--border); transition:0.3s; font-size:12px; }
+  .tab:hover { color:var(--text); background:rgba(255,255,255,0.06); }
+  .tab.active { background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 15px rgba(59,130,246,0.4); }
+  .card { background:var(--card); backdrop-filter:blur(12px); border:1px solid var(--border); border-radius:18px; padding:22px; margin-top:16px; box-shadow:0 4px 20px rgba(0,0,0,0.2); }
+  .card h2 { font-size:16px; margin-bottom:18px; color:var(--text); border-right:4px solid var(--primary); padding-right:12px; display:flex; align-items:center; gap:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  label { font-size:12px; font-weight:700; color:var(--muted); margin-bottom:5px; display:block; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--input); color:var(--text); font-family:inherit; transition:0.3s; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,0.2); }
+  input::placeholder { color:#64748b; }
+  input[readonly] { background:rgba(59,130,246,0.1); cursor:not-allowed; }
+  .btn { padding:10px 18px; border:none; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; transition:0.3s; display:inline-flex; align-items:center; gap:6px; font-family:inherit; }
+  .btn:hover { transform:translateY(-2px); }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:var(--primary-hover); }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-warning { background:var(--warning); color:#fff; }
+  .btn-purple { background:var(--purple); color:#fff; }
+  .btn-ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
+  .btn-sm { padding:5px 10px; font-size:11px; border-radius:7px; }
+  .btn-lg { padding:12px 30px; font-size:14px; }
+  .hidden-field { display:none; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+  .file-box { border:2px dashed var(--border); border-radius:11px; padding:14px; text-align:center; cursor:pointer; transition:0.3s; font-size:12px; color:var(--muted); }
+  .file-box:hover { border-color:var(--primary); background:rgba(59,130,246,0.1); color:var(--primary); }
+  .file-box.has-file { border-color:var(--success); background:rgba(16,185,129,0.1); color:var(--success); }
+  .table-container { overflow-x:auto; border-radius:11px; border:1px solid var(--border); margin-top:12px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; text-align:right; }
+  th { background:rgba(15,23,42,0.85); padding:11px; color:var(--muted); font-weight:700; border-bottom:1px solid var(--border); white-space:nowrap; }
+  body.light th { background:#e2e8f0; }
+  td { padding:11px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  tr:hover td { background:rgba(255,255,255,0.03); }
+  .badge { padding:3px 9px; border-radius:15px; font-size:10px; font-weight:800; display:inline-block; }
+  .badge-yes { background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #34d399; }
+  .badge-no { background:rgba(239,68,68,0.2); color:#f87171; border:1px solid #f87171; }
+  .badge-info { background:rgba(59,130,246,0.2); color:#60a5fa; border:1px solid #60a5fa; }
+  .badge-warn { background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #fbbf24; }
+  .badge-purple { background:rgba(139,92,246,0.2); color:#a78bfa; border:1px solid #a78bfa; }
+  .badge-gold { background:rgba(212,175,55,0.2); color:#d4af37; border:1px solid #d4af37; }
+  .dash-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+  .dash-card { background:rgba(15,23,42,0.7); border:1px solid var(--border); border-radius:14px; padding:16px; text-align:center; position:relative; overflow:hidden; }
+  body.light .dash-card { background:#fff; }
+  .dash-card::before { content:''; position:absolute; top:0; left:0; width:100%; height:4px; background:var(--primary); }
+  .dash-card.gold::before { background:var(--gold); }
+  .dash-card.purple::before { background:var(--purple); }
+  .dash-card.danger::before { background:var(--danger); }
+  .dash-card.success::before { background:var(--success); }
+  .dash-card .num { font-size:28px; font-weight:900; color:var(--text); margin-bottom:4px; }
+  .dash-card .lbl { font-size:12px; color:var(--muted); }
+  .alert-box { background:rgba(239,68,68,0.1); border:1px solid var(--danger); border-radius:11px; padding:13px; margin-bottom:12px; display:flex; align-items:flex-start; gap:12px; }
+  .alert-box.warning { background:rgba(245,158,11,0.1); border-color:var(--warning); }
+  .alert-box.info { background:rgba(59,130,246,0.1); border-color:var(--primary); }
+  .alert-box.success { background:rgba(16,185,129,0.1); border-color:var(--success); }
+  .alert-box h3 { font-size:13px; margin-bottom:4px; }
+  .alert-box p { font-size:12px; color:var(--muted); }
+  .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--success); color:#fff; padding:13px 26px; border-radius:11px; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,0.3); opacity:0; transition:0.4s; z-index:9999; font-size:13px; }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  .toast.error { background:var(--danger); }
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); z-index:1000; align-items:center; justify-content:center; padding:20px; overflow-y:auto; }
+  .modal.show { display:flex; }
+  .modal-content { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:24px; max-width:650px; width:100%; max-height:90vh; overflow-y:auto; position:relative; }
+  .modal img { max-width:100%; max-height:80vh; border-radius:14px; }
+  .modal-close { position:absolute; top:15px; left:15px; background:var(--danger); color:#fff; border:none; padding:7px 14px; border-radius:9px; cursor:pointer; font-weight:bold; font-family:inherit; }
+  .section { display:none; }
+  .section.active { display:block; animation:fadeIn 0.35s; }
+  .empty-state { text-align:center; padding:40px 20px; color:var(--muted); }
+  .empty-state .icon { font-size:46px; margin-bottom:12px; }
+  .chart-box { position:relative; height:280px; margin-top:12px; }
+  .actions-cell { display:flex; gap:4px; flex-wrap:wrap; }
+  #pinScreen { position:fixed; inset:0; background:var(--bg); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #pinScreen .pin-box { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:35px 28px; max-width:420px; width:100%; text-align:center; }
+  #pinScreen h2 { margin-bottom:15px; font-size:20px; }
+  #pinScreen input { text-align:center; font-size:22px; letter-spacing:8px; padding:14px; margin-bottom:12px; }
+  .def-info-box { background:rgba(59,130,246,0.08); border:1px solid var(--primary); border-radius:12px; padding:15px; margin-bottom:15px; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .def-info-box .item { font-size:12px; }
+  .def-info-box .item b { color:var(--muted); display:block; margin-bottom:3px; font-weight:600; }
+  .def-info-box .item span { color:var(--text); font-weight:700; font-size:13px; }
+  .search-result-item { background:rgba(15,23,42,0.7); border:1px solid var(--border); border-radius:11px; padding:13px; margin-bottom:10px; cursor:pointer; transition:0.3s; }
+  .search-result-item:hover { border-color:var(--primary); background:rgba(59,130,246,0.1); }
+  @media (max-width:700px) {
+    header h1 { font-size:15px; }
+    .tab { padding:8px 10px; font-size:10px; }
+    .card { padding:14px; }
+    .dash-card .num { font-size:22px; }
+    table { font-size:10px; }
+    th, td { padding:7px; }
+    .actions-cell { flex-direction:column; }
+    .actions-cell .btn { width:100%; justify-content:center; }
+  }
+  @media print {
+    body * { visibility:hidden; }
+    #printArea, #printArea * { visibility:visible; }
+    #printArea { position:absolute; left:0; top:0; width:100%; background:#fff; color:#000; padding:20px; }
+  }
+  #printArea { display:none; }
+  @media print { #printArea { display:block; } }
+  
+  .print-doc { border:3px double #000; padding:22px; border-radius:8px; color:#000; max-width: 900px; margin: auto; }
+  .print-doc h1 { text-align:center; font-size:20px; margin-bottom:12px; border-bottom:2px solid #000; padding-bottom:10px; }
+  .print-doc h2 { font-size:15px; margin:15px 0 8px; background:#eee; padding:6px; }
+  .print-doc .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #ccc; font-size:13px; }
+  .print-doc .row span:first-child { font-weight:600; color:#555; }
+  .print-photo { width: 4cm; height: 6cm; object-fit: cover; border: 1px solid #000; border-radius: 4px; }
+  .print-header-flex { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+  .print-info-flex { flex: 1; margin-left: 20px; }
+  
+  .report-textarea { width: 100%; height: 300px; padding: 15px; font-size: 14px; line-height: 1.8; background: rgba(15,23,42,0.5); border: 1px solid var(--primary); border-radius: 10px; color: var(--text); }
+</style>
+</head><body>
+
+<div id="pinScreen">
+  <div class="pin-box">
+    <h2>🏛️ الدخول للنظام</h2>
+    <p style="color:var(--muted); margin-bottom:12px; font-size:12px;">أدخل رمز PIN (افتراضي: 1234)</p>
+    <input type="password" id="pinInput" maxlength="6" placeholder="••••" onkeypress="if(event.key==='Enter') checkPin()">
+    <button class="btn btn-primary btn-lg" style="width:100%; justify-content:center;" onclick="checkPin()">دخول</button>
+    <p style="font-size:10px; color:var(--muted); margin-top:12px;">يمكن تغيير الرمز من الإعدادات</p>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>⚖️ نظام إدارة المتهمين والمحبوسية</h1>
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" onclick="toggleTheme()">🌓</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportJSON()">💾 نسخة احتياطية</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+      <button class="btn btn-primary btn-sm" onclick="exportAllCSV()">⬇ تصدير CSV</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard', this)">📊 لوحة التحكم</div>
+    <div class="tab" data-tab="new-defendant" onclick="switchTab('new-defendant', this)">👤 تسجيل متهم</div>
+    <div class="tab" data-tab="detention" onclick="switchTab('detention', this)">🔒 أوامر الحبس</div>
+    <div class="tab" data-tab="release" onclick="switchTab('release', this)">🔓 استلام / إطلاق</div>
+    <div class="tab" data-tab="summons" onclick="switchTab('summons', this)">⚖️ الإحضار القهري</div>
+    <div class="tab" data-tab="search" onclick="switchTab('search', this)">🔍 بحث عن متهم</div>
+    <div class="tab" data-tab="records" onclick="switchTab('records', this)">🗂️ السجل الشامل</div>
+    <div class="tab" data-tab="analytics" onclick="switchTab('analytics', this)">📈 التحليلات</div>
+    <div class="tab" data-tab="report" onclick="switchTab('report', this)">📄 التقرير الشامل</div>
+    <div class="tab" data-tab="settings" onclick="switchTab('settings', this)">⚙️ الإعدادات</div>
+    <div class="tab" data-tab="audit" onclick="switchTab('audit', this)">📋 سجل النشاط</div>
+  </div>
+
+  <!-- لوحة التحكم -->
+  <div class="section active" id="sec-dashboard">
+    <div id="alertsContainer"></div>
+    <div class="dash-grid" style="margin-top:16px;">
+      <div class="dash-card"><div class="num" id="stTotal">0</div><div class="lbl">إجمالي المتهمين</div></div>
+      <div class="dash-card danger"><div class="num" id="stDetained" style="color:#f87171;">0</div><div class="lbl">محبوسون حالياً</div></div>
+      <div class="dash-card success"><div class="num" id="stReleased" style="color:#34d399;">0</div><div class="lbl">مطلق سراحهم</div></div>
+      <div class="dash-card gold"><div class="num" id="stBail" style="color:#d4af37;">0</div><div class="lbl">خرجوا بضمانة</div></div>
+      <div class="dash-card purple"><div class="num" id="stSummons" style="color:#a78bfa;">0</div><div class="lbl">إحضار قهري</div></div>
+    </div>
+    <div class="card">
+      <h2>📊 حركة الحبس - آخر 7 أيام</h2>
+      <div class="chart-box"><canvas id="chart7days"></canvas></div>
+    </div>
+    <div class="grid" style="margin-top:16px;">
+      <div class="card"><h2>🏆 أكثر التهم تكراراً</h2><div id="topCrimes"></div></div>
+      <div class="card"><h2>⏳ أوامر حبس تنتهي قريباً</h2><div id="expiringSoon"></div></div>
+    </div>
+  </div>
+
+  <!-- تسجيل متهم -->
+  <div class="section" id="sec-new-defendant">
+    <div class="card">
+      <h2 id="defFormTitle">👤 تسجيل بيانات متهم جديد</h2>
+      <input type="hidden" id="editingDefId" value="">
+      <div class="grid">
+        <div><label>اسم المتهم (كامل) *</label><input id="dName" placeholder="الاسم الثلاثي..."></div>
+        <div><label>اسم الأم *</label><input id="dMother" placeholder="اسم الأم..."></div>
+        <div><label>العمر *</label><input id="dAge" type="number" min="1" max="120" placeholder="مثال: 35"></div>
+        <div><label>المهنة *</label><input id="dJob" placeholder="المهنة..."></div>
+        <div><label>نوع التهمة *</label>
+          <select id="dCrime" onchange="toggleFields()">
+            <option value="">— اختر التهمة —</option>
+            <option value="سرقة">سرقة</option>
+            <option value="قتل">قتل</option>
+            <option value="اعتداء">اعتداء</option>
+            <option value="تزوير">تزوير</option>
+            <option value="مخدرات">مخدرات</option>
+            <option value="تهريب">تهريب</option>
+            <option value="احتيال">احتيال</option>
+            <option value="تهديد">تهديد</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div id="divOtherCrime" class="hidden-field"><label>توضيح التهمة *</label><input id="dCrimeOther" placeholder="اكتب التهمة..."></div>
+        
+        <div><label>هل يمتلك بطاقة شخصية؟ *</label>
+          <select id="dHasId" onchange="toggleFields()">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div id="divIdFields" class="hidden-field" style="grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; background:rgba(59,130,246,0.05); padding:15px; border-radius:12px; border:1px solid var(--primary);">
+          <div><label>رقم البطاقة *</label><input id="dIdNum" placeholder="رقم البطاقة..." inputmode="numeric"></div>
+          <div><label>تاريخ إصدار البطاقة *</label><input type="date" id="dIdIssue"></div>
+          <div><label>تاريخ انتهاء البطاقة *</label><input type="date" id="dIdExpiry"></div>
+          <div><label>مركز الإصدار *</label><input id="dIdCenter" placeholder="مركز الإصدار..."></div>
+        </div>
+
+        <div><label>الحالة الاجتماعية *</label>
+          <select id="dSocial">
+            <option value="أعزب">أعزب</option>
+            <option value="متزوج">متزوج</option>
+            <option value="مطلق">مطلق</option>
+            <option value="أرمل">أرمل</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1;"><label>عنوان السكن الحالي *</label><input id="dAddress" placeholder="المدينة - الحي - الشارع..."></div>
+        
+        <div><label>هل يمتلك هاتف؟ *</label>
+          <select id="dHasPhone" onchange="toggleFields()">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div id="divPhone" class="hidden-field"><label>رقم الهاتف *</label><input id="dPhone" placeholder="7xxxxxxxx" type="tel" inputmode="numeric"></div>
+        
+        <div style="grid-column:1/-1;">
+          <label>صورة المتهم (4×6)</label>
+          <div class="file-box" id="defPhotoBox" onclick="document.getElementById('defPhoto').click()">
+            <span id="defPhotoLabel">📷 اضغط لتصوير / اختيار صورة المتهم</span>
+          </div>
+          <input type="file" id="defPhoto" accept="image/*" style="display:none" onchange="onPhotoChange(event, 'def')">
+          <div id="defPhotoPreview" style="margin-top:10px; display:none;">
+            <img id="defPhotoImg" style="max-width:100px; max-height:150px; border-radius:8px; border:2px solid var(--primary);">
+          </div>
+        </div>
+
+        <div style="grid-column:1/-1;"><label>ملاحظات</label><input id="dNotes" placeholder="ملاحظات إضافية..."></div>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="clearDefForm()">إلغاء</button>
+        <button class="btn btn-primary btn-lg" onclick="saveDefendant()">💾 حفظ بيانات المتهم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- أوامر الحبس -->
+  <div class="section" id="sec-detention">
+    <div class="card">
+      <h2>🔒 تسجيل أمر حبس (جديد أو تمديد)</h2>
+      <div class="grid">
+        <div style="grid-column:1/-1;">
+          <label>اختر المتهم *</label>
+          <input id="detSearch" list="defendantsList" placeholder="اكتب اسم المتهم للبحث..." onchange="loadDefendantInfo('det')">
+          <datalist id="defendantsList"></datalist>
+        </div>
+      </div>
+      <div id="detDefInfo" class="def-info-box hidden-field" style="margin-top:15px;"></div>
+      <div id="detPrevDetentions" class="hidden-field" style="margin-top:15px;"></div>
+
+      <div id="detFormArea" class="hidden-field">
+        <div class="grid" style="margin-top:15px;">
+          <div><label>نوع الأمر *</label>
+            <select id="detOrderType">
+              <option value="رئيس المحكمة">أمر رئيس المحكمة</option>
+              <option value="وكيل النيابة">أمر وكيل النيابة</option>
+            </select>
+          </div>
+          <div><label>رقم القضية / الملف *</label><input id="detCaseNum" placeholder="مثال: 1450"></div>
+          <div><label>السنة *</label><input id="detCaseYear" type="number" min="2000" max="2100"></div>
+          
+          <div><label>تاريخ ابتداء الحبس *</label><input type="date" id="detStart" onchange="calcDetEnd()"></div>
+          <div><label>مدة الحبس (بالأيام) *</label><input type="number" id="detDays" placeholder="30" onchange="calcDetEnd()" oninput="calcDetEnd()"></div>
+          <div><label>تاريخ انتهاء الحبس *</label><input type="date" id="detEnd" readonly></div>
+          <div style="grid-column:1/-1;">
+            <label>صورة أمر الحبس (مستند) *</label>
+            <div class="file-box" id="detFileBox" onclick="document.getElementById('detPhoto').click()">
+              <span id="detFileLabel">📷 اضغط لتصوير/اختيار صورة أمر الحبس</span>
+            </div>
+            <input type="file" id="detPhoto" accept="image/*" style="display:none" onchange="onPhotoChange(event, 'det')">
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="clearDetentionForm()">إلغاء</button>
+          <button class="btn btn-danger btn-lg" onclick="saveDetention()">🔒 حفظ أمر الحبس</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- استلام / إطلاق -->
+  <div class="section" id="sec-release">
+    <div class="card">
+      <h2>🔓 استلام المتهم / الإطلاق بضمانة</h2>
+      <div class="grid">
+        <div style="grid-column:1/-1;">
+          <label>اختر المتهم المحبوس *</label>
+          <input id="relSearch" list="detainedList" placeholder="اكتب اسم المتهم للبحث..." onchange="loadDefendantInfo('rel')">
+          <datalist id="detainedList"></datalist>
+        </div>
+      </div>
+      <div id="relDefInfo" class="def-info-box hidden-field" style="margin-top:15px;"></div>
+      <div id="relFormArea" class="hidden-field">
+        <div class="grid" style="margin-top:15px;">
+          <div style="grid-column:1/-1;">
+            <label>نوع الإجراء *</label>
+            <select id="relType" onchange="toggleReleaseFields()">
+              <option value="استلام">استلام من المنطقة المختصة</option>
+              <option value="ضمانة">خروج بضمانة</option>
+            </select>
+          </div>
+        </div>
+        <div id="divReceive" class="hidden-field" style="margin-top:15px;">
+          <label>صورة استلام المتهم *</label>
+          <div class="file-box" id="relFileBox" onclick="document.getElementById('relPhoto').click()">
+            <span id="relFileLabel">📷 اضغط لتصوير/اختيار صورة الاستلام</span>
+          </div>
+          <input type="file" id="relPhoto" accept="image/*" style="display:none" onchange="onPhotoChange(event, 'rel')">
+        </div>
+        <div id="divBail" class="hidden-field" style="margin-top:15px;">
+          <div class="grid">
+            <div><label>اسم الضامن *</label><input id="bailName" placeholder="اسم الضامن..."></div>
+            <div><label>رقم بطاقة الضامن *</label><input id="bailIdNum" placeholder="رقم البطاقة..."></div>
+            <div><label>رقم هاتف الضامن *</label><input id="bailPhone" placeholder="7xxxxxxxx" type="tel"></div>
+            <div><label>قيمة الضمانة *</label><input id="bailAmount" placeholder="المبلغ..." type="number"></div>
+            <div><label>تاريخ الإطلاق *</label><input type="date" id="bailDate"></div>
+            <div><label>ملاحظات</label><input id="bailNotes" placeholder="ملاحظات..."></div>
+            <div style="grid-column:1/-1;">
+              <label>صورة تصريح الإطلاق *</label>
+              <div class="file-box" id="bailFileBox" onclick="document.getElementById('bailPhoto').click()">
+                <span id="bailFileLabel">📷 اضغط لتصوير/اختيار صورة تصريح الإطلاق</span>
+              </div>
+              <input type="file" id="bailPhoto" accept="image/*" style="display:none" onchange="onPhotoChange(event, 'bail')">
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="clearReleaseForm()">إلغاء</button>
+          <button class="btn btn-success btn-lg" onclick="saveRelease()">💾 حفظ الإجراء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- الإحضار القهري -->
+  <div class="section" id="sec-summons">
+    <div class="card">
+      <h2>⚖️ تسجيل أمر إحضار قهري</h2>
+      <div class="grid">
+        <div><label>اسم الشخص المطلوب *</label><input id="sName" placeholder="الاسم الكامل..."></div>
+        <div><label>المهنة *</label><input id="sJob" placeholder="المهنة..."></div>
+        <div><label>سبب الحضور *</label><input id="sReason" placeholder="سبب الإحضار القهري..."></div>
+        <div style="grid-column:1/-1;"><label>محل الإقامة *</label><input id="sAddress" placeholder="العنوان بالتفصيل..."></div>
+        <div style="grid-column:1/-1;">
+          <label>صورة وثيقة/أمر الإحضار (أرشفة) *</label>
+          <div class="file-box" id="sumFileBox" onclick="document.getElementById('sumPhoto').click()">
+            <span id="sumFileLabel">📷 اضغط لتصوير/اختيار صورة الإحضار</span>
+          </div>
+          <input type="file" id="sumPhoto" accept="image/*" style="display:none" onchange="onPhotoChange(event, 'sum')">
+        </div>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="clearSummonsForm()">إلغاء</button>
+        <button class="btn btn-purple btn-lg" onclick="saveSummons()">⚖️ تسجيل الإحضار القهري</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📋 سجل أوامر الإحضار القهري</h2>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>#</th><th>التاريخ</th><th>الاسم</th><th>المهنة</th><th>السبب</th><th>العنوان</th><th>المستند</th><th>إجراء</th></tr></thead>
+          <tbody id="summonsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- البحث والسجل والتحليلات -->
+  <div class="section" id="sec-search">
+    <div class="card">
+      <h2>🔍 بحث متقدم عن متهم</h2>
+      <div class="grid">
+        <div><label>الاسم</label><input id="srName" placeholder="اسم المتهم..." oninput="doSearch()"></div>
+        <div><label>اسم الأم</label><input id="srMother" placeholder="اسم الأم..." oninput="doSearch()"></div>
+        <div><label>رقم البطاقة</label><input id="srIdNum" placeholder="رقم البطاقة..." oninput="doSearch()"></div>
+        <div><label>نوع التهمة</label>
+          <select id="srCrime" onchange="doSearch()"><option value="">الكل</option><option value="سرقة">سرقة</option><option value="قتل">قتل</option><option value="اعتداء">اعتداء</option><option value="تزوير">تزوير</option><option value="مخدرات">مخدرات</option><option value="تهريب">تهريب</option><option value="احتيال">احتيال</option><option value="تهديد">تهديد</option><option value="أخرى">أخرى</option></select>
+        </div>
+        <div><label>الحالة</label>
+          <select id="srStatus" onchange="doSearch()"><option value="">الكل</option><option value="مسجل">مسجل فقط</option><option value="محبوس">محبوس</option><option value="مستلم">مستلم</option><option value="ضمانة">خرج بضمانة</option></select>
+        </div>
+        <div><label>الهاتف</label><input id="srPhone" placeholder="رقم الهاتف..." oninput="doSearch()"></div>
+      </div>
+      <div id="searchResults" style="margin-top:20px;"></div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-records">
+    <div class="card">
+      <h2>🗂️ السجل الشامل للمتهمين</h2>
+      <div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="recSearch" placeholder="🔍 بحث..." oninput="renderRecords()" style="flex:2; min-width:200px;">
+        <select id="recStatus" onchange="renderRecords()" style="flex:1; min-width:140px;"><option value="">كل الحالات</option><option value="مسجل">مسجل فقط</option><option value="محبوس">محبوس</option><option value="مستلم">مستلم</option><option value="ضمانة">ضمانة</option></select>
+        <input type="date" id="recFrom" onchange="renderRecords()" style="flex:1; min-width:130px;">
+        <input type="date" id="recTo" onchange="renderRecords()" style="flex:1; min-width:130px;">
+        <button class="btn btn-ghost btn-sm" onclick="resetRecFilters()">✕</button>
+      </div>
+      <div id="recCount" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>#</th><th>الصورة</th><th>التاريخ</th><th>الاسم</th><th>اسم الأم</th><th>العمر</th><th>التهمة</th><th>رقم البطاقة</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-analytics">
+    <div class="card">
+      <h2>📈 التحليلات والإحصائيات</h2>
+      <div class="grid">
+        <div><label>نوع التهمة</label><select id="anCrime" onchange="renderAnalytics()"><option value="">الكل</option><option value="سرقة">سرقة</option><option value="قتل">قتل</option><option value="اعتداء">اعتداء</option><option value="تزوير">تزوير</option><option value="مخدرات">مخدرات</option><option value="تهريب">تهريب</option><option value="احتيال">احتيال</option><option value="تهديد">تهديد</option><option value="أخرى">أخرى</option></select></div>
+        <div><label>الحالة</label><select id="anStatus" onchange="renderAnalytics()"><option value="">الكل</option><option value="مسجل">مسجل</option><option value="محبوس">محبوس</option><option value="مستلم">مستلم</option><option value="ضمانة">ضمانة</option></select></div>
+        <div><label>من تاريخ</label><input type="date" id="anFrom" onchange="renderAnalytics()"></div>
+        <div><label>إلى تاريخ</label><input type="date" id="anTo" onchange="renderAnalytics()"></div>
+      </div>
+      <div id="anResults" style="margin-top:20px;"></div>
+      <div class="grid" style="margin-top:16px;">
+        <div class="card"><h2>🥧 توزيع التهم</h2><div class="chart-box"><canvas id="chartCrimes"></canvas></div></div>
+        <div class="card"><h2>📊 حالات المتهمين</h2><div class="chart-box"><canvas id="chartStatus"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- التقرير الشامل الجديد -->
+  <div class="section" id="sec-report">
+    <div class="card">
+      <h2>📄 التقرير الشامل (قابل للتعديل قبل الطباعة)</h2>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:15px;">يقوم النظام آلياً باستنتاج البيانات وكتابة حلول واقتراحات. يمكنك التعديل على النص قبل الطباعة.</p>
+      
+      <textarea id="reportText" class="report-textarea" placeholder="سيتم توليد التقرير هنا..."></textarea>
+
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="generateReport()">🔄 تحديث النص آلياً</button>
+        <button class="btn btn-primary btn-lg" onclick="printReport()">🖨 طباعة التقرير مع الرسوم</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-settings">
+    <div class="card">
+      <h2>🔐 تغيير رمز PIN</h2>
+      <div class="grid">
+        <div><label>الرمز الحالي</label><input type="password" id="oldPin" maxlength="6"></div>
+        <div><label>الرمز الجديد</label><input type="password" id="newPin" maxlength="6"></div>
+        <div><label>تأكيد الرمز</label><input type="password" id="confirmPin" maxlength="6"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px;" onclick="changePin()">تغيير الرمز</button>
+    </div>
+    <div class="card">
+      <h2>🗄️ إدارة البيانات</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-warning" onclick="exportJSON()">💾 تصدير نسخة احتياطية</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑 حذف كل البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-audit">
+    <div class="card">
+      <h2>📋 سجل النشاط</h2>
+      <button class="btn btn-ghost btn-sm" onclick="clearAudit()" style="margin-bottom:12px;">🗑 مسح</button>
+      <div id="auditList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="imgModal" onclick="if(event.target===this) closeModal()">
+  <button class="modal-close" onclick="closeModal()">✕ إغلاق</button>
+  <img id="modalImg" src="">
+</div>
+
+<div class="modal" id="detailModal" onclick="if(event.target===this) closeDetailModal()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<div class="modal" id="editModal" onclick="if(event.target===this) closeEditModal()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeEditModal()">✕</button>
+    <h2 style="margin-bottom:16px; color:var(--text);">✏️ تعديل بيانات المتهم</h2>
+    <div class="grid">
+      <div><label>الاسم</label><input id="edName"></div>
+      <div><label>اسم الأم</label><input id="edMother"></div>
+      <div><label>العمر</label><input id="edAge" type="number"></div>
+      <div><label>التهمة</label><input id="edCrime"></div>
+      <div><label>رقم البطاقة</label><input id="edIdNum"></div>
+      <div><label>الهاتف</label><input id="edPhone"></div>
+      <div><label>العنوان</label><input id="edAddress"></div>
+      <div style="grid-column:1/-1;"><label>ملاحظات</label><textarea id="edNotes" rows="2"></textarea></div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn btn-ghost" onclick="closeEditModal()">إلغاء</button>
+      <button class="btn btn-primary" onclick="saveEdit()">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+<div class="toast" id="toast">تمت العملية</div><script>
+let defendants = JSON.parse(localStorage.getItem('court_data') || '[]');
+let summons = JSON.parse(localStorage.getItem('court_summons') || '[]');
+let auditLog = JSON.parse(localStorage.getItem('court_audit') || '[]');
+let currentTab = sessionStorage.getItem('court_tab') || 'dashboard';
+let pendingPhotos = { def: '', det: '', rel: '', bail: '', sum: '' };
+let editingDef = null;
+let chart1 = null, chartCrimes = null, chartStatus = null;
+
+function saveDB() {
+  localStorage.setItem('court_data', JSON.stringify(defendants));
+  localStorage.setItem('court_summons', JSON.stringify(summons));
+  localStorage.setItem('court_audit', JSON.stringify(auditLog));
+}
+function log(action, details) {
+  auditLog.unshift({ action, details, time: new Date().toLocaleString('ar-EG', {hour12:true}) });
+  if (auditLog.length > 500) auditLog = auditLog.slice(0, 500);
+  saveDB();
+}
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+function todayISO() { return new Date().toISOString().slice(0,10); }
+function nowStr() { return new Date().toLocaleString('ar-EG', {hour12:true}); }
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function checkPin() {
+  const pin = document.getElementById('pinInput').value;
+  if (pin === (localStorage.getItem('court_pin') || '1234')) {
+    document.getElementById('pinScreen').style.display = 'none';
+    initApp();
+  } else {
+    toast('❌ رمز خاطئ', true);
+    document.getElementById('pinInput').value = '';
+  }
+}
+function changePin() {
+  const o = document.getElementById('oldPin').value;
+  const n = document.getElementById('newPin').value;
+  const c = document.getElementById('confirmPin').value;
+  if (o !== (localStorage.getItem('court_pin') || '1234')) return toast('❌ الرمز الحالي خاطئ', true);
+  if (n.length < 4) return toast('⚠️ 4 أرقام على الأقل', true);
+  if (n !== c) return toast('❌ التأكيد غير مطابق', true);
+  localStorage.setItem('court_pin', n);
+  toast('✅ تم التغيير');
+  ['oldPin','newPin','confirmPin'].forEach(i => document.getElementById(i).value = '');
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  localStorage.setItem('court_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  if (currentTab === 'dashboard') renderDashboard();
+  if (currentTab === 'analytics') renderAnalytics();
+  if (currentTab === 'report') generateReport();
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sec-' + name).classList.add('active');
+  currentTab = name;
+  sessionStorage.setItem('court_tab', name);
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'detention') fillDetainedLists();
+  if (name === 'release') fillDetainedLists();
+  if (name === 'summons') renderSummons();
+  if (name === 'search') doSearch();
+  if (name === 'records') renderRecords();
+  if (name === 'analytics') renderAnalytics();
+  if (name === 'report') generateReport();
+  if (name === 'audit') renderAudit();
+}
+
+function toggleFields() {
+  document.getElementById('divOtherCrime').style.display = document.getElementById('dCrime').value === 'أخرى' ? 'block' : 'none';
+  document.getElementById('divIdFields').style.display = document.getElementById('dHasId').value === 'نعم' ? 'grid' : 'none';
+  document.getElementById('divPhone').style.display = document.getElementById('dHasPhone').value === 'نعم' ? 'block' : 'none';
+}
+
+function compressImage(file, maxSize = 1000, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > height && width > maxSize) { height = height * maxSize / width; width = maxSize; }
+        else if (height > maxSize) { width = width * maxSize / height; height = maxSize; }
+        const c = document.createElement('canvas');
+        c.width = width; c.height = height;
+        c.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onPhotoChange(e, type) {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return toast('⚠️ الحجم كبير (5 ميجا)', true);
+  try {
+    pendingPhotos[type] = await compressImage(f);
+    if (type === 'def') {
+      document.getElementById('defPhotoBox').classList.add('has-file');
+      document.getElementById('defPhotoLabel').textContent = '✅ تم إرفاق صورة المتهم';
+      document.getElementById('defPhotoPreview').style.display = 'block';
+      document.getElementById('defPhotoImg').src = pendingPhotos[type];
+    } else if (type === 'det') {
+      document.getElementById('detFileBox').classList.add('has-file');
+      document.getElementById('detFileLabel').textContent = '✅ تم إرفاق الصورة';
+    } else if (type === 'rel') {
+      document.getElementById('relFileBox').classList.add('has-file');
+      document.getElementById('relFileLabel').textContent = '✅ تم إرفاق الصورة';
+    } else if (type === 'bail') {
+      document.getElementById('bailFileBox').classList.add('has-file');
+      document.getElementById('bailFileLabel').textContent = '✅ تم إرفاق الصورة';
+    } else if (type === 'sum') {
+      document.getElementById('sumFileBox').classList.add('has-file');
+      document.getElementById('sumFileLabel').textContent = '✅ تم إرفاق الصورة';
+    }
+  } catch { toast('❌ فشل التحميل', true); }
+}
+
+function resetPhotoUI(type) {
+  pendingPhotos[type] = '';
+  if (type === 'def') {
+    document.getElementById('defPhotoBox').classList.remove('has-file');
+    document.getElementById('defPhotoLabel').textContent = '📷 اضغط لتصوير / اختيار صورة المتهم';
+    document.getElementById('defPhoto').value = '';
+    document.getElementById('defPhotoPreview').style.display = 'none';
+  } else if (type === 'det') {
+    document.getElementById('detFileBox').classList.remove('has-file');
+    document.getElementById('detFileLabel').textContent = '📷 اضغط لتصوير/اختيار صورة أمر الحبس';
+    document.getElementById('detPhoto').value = '';
+  } else if (type === 'rel') {
+    document.getElementById('relFileBox').classList.remove('has-file');
+    document.getElementById('relFileLabel').textContent = '📷 اضغط لتصوير/اختيار صورة الاستلام';
+    document.getElementById('relPhoto').value = '';
+  } else if (type === 'bail') {
+    document.getElementById('bailFileBox').classList.remove('has-file');
+    document.getElementById('bailFileLabel').textContent = '📷 اضغط لتصوير/اختيار صورة تصريح الإطلاق';
+    document.getElementById('bailPhoto').value = '';
+  } else if (type === 'sum') {
+    document.getElementById('sumFileBox').classList.remove('has-file');
+    document.getElementById('sumFileLabel').textContent = '📷 اضغط لتصوير/اختيار صورة الإحضار';
+    document.getElementById('sumPhoto').value = '';
+  }
+}
+
+function validatePhone(p) { return /^[0-9+\-\s]{7,15}$/.test(p); }
+
+function saveDefendant() {
+  const name = document.getElementById('dName').value.trim();
+  const mother = document.getElementById('dMother').value.trim();
+  const age = document.getElementById('dAge').value.trim();
+  const job = document.getElementById('dJob').value.trim();
+  const crime = document.getElementById('dCrime').value;
+  const crimeOther = document.getElementById('dCrimeOther').value.trim();
+  const hasId = document.getElementById('dHasId').value;
+  const idNum = document.getElementById('dIdNum').value.trim();
+  const idIssue = document.getElementById('dIdIssue').value;
+  const idExpiry = document.getElementById('dIdExpiry').value;
+  const idCenter = document.getElementById('dIdCenter').value.trim();
+  const social = document.getElementById('dSocial').value;
+  const address = document.getElementById('dAddress').value.trim();
+  const hasPhone = document.getElementById('dHasPhone').value;
+  const phone = document.getElementById('dPhone').value.trim();
+  const editingId = document.getElementById('editingDefId').value;
+
+  if (!name) return toast('⚠️ أدخل اسم المتهم', true);
+  if (!mother) return toast('⚠️ أدخل اسم الأم', true);
+  if (!age || age < 1 || age > 120) return toast('⚠️ أدخل عمر صحيح (1-120)', true);
+  if (!job) return toast('⚠️ أدخل المهنة', true);
+  if (!crime) return toast('⚠️ اختر التهمة', true);
+  if (crime === 'أخرى' && !crimeOther) return toast('⚠️ أدخل توضيح التهمة', true);
+  
+  if (hasId === 'نعم') {
+    if (!idNum) return toast('⚠️ أدخل رقم البطاقة', true);
+    if (!idIssue) return toast('⚠️ أدخل تاريخ إصدار البطاقة', true);
+    if (!idExpiry) return toast('⚠️ أدخل تاريخ انتهاء البطاقة', true);
+    if (idExpiry < idIssue) return toast('⚠️ انتهاء البطاقة قبل إصدارها', true);
+    if (!idCenter) return toast('⚠️ أدخل مركز الإصدار', true);
+  }
+  if (!address) return toast('⚠️ أدخل العنوان', true);
+  if (hasPhone === 'نعم' && !validatePhone(phone)) return toast('⚠️ رقم الهاتف غير صحيح', true);
+
+  if (editingId) {
+    const idx = defendants.findIndex(d => d.id === parseInt(editingId));
+    if (idx !== -1) {
+      Object.assign(defendants[idx], { 
+        name, mother, age, job, 
+        crime: crime === 'أخرى' ? crimeOther : crime, 
+        hasId, idNum: hasId==='نعم'?idNum:'لا يوجد', idIssue: hasId==='نعم'?idIssue:'', idExpiry: hasId==='نعم'?idExpiry:'', idCenter: hasId==='نعم'?idCenter:'', 
+        social, address, hasPhone, phone: hasPhone==='نعم'?phone:'لا يوجد', 
+        notes: document.getElementById('dNotes').value,
+        photo: pendingPhotos.def || defendants[idx].photo
+      });
+      log('تعديل متهم', `تعديل: ${name}`);
+      toast('✅ تم التعديل');
+    }
+    document.getElementById('editingDefId').value = '';
+    document.getElementById('defFormTitle').textContent = '👤 تسجيل بيانات متهم جديد';
+  } else {
+    const record = {
+      id: Date.now(), name, mother, age, job,
+      crime: crime === 'أخرى' ? crimeOther : crime,
+      hasId, idNum: hasId==='نعم'?idNum:'لا يوجد', idIssue: hasId==='نعم'?idIssue:'', idExpiry: hasId==='نعم'?idExpiry:'', idCenter: hasId==='نعم'?idCenter:'',
+      social, address, hasPhone, phone: hasPhone==='نعم'?phone:'لا يوجد',
+      notes: document.getElementById('dNotes').value,
+      photo: pendingPhotos.def,
+      registeredAt: nowStr(), registeredDate: todayISO(),
+      status: 'مسجل', detentions: [], release: null
+    };
+    defendants.unshift(record);
+    log('تسجيل متهم', `متهم جديد: ${name} - ${record.crime}`);
+    toast('✅ تم تسجيل المتهم');
+  }
+  saveDB(); clearDefForm(); fillDefendantsList();
+}
+
+function clearDefForm() {
+  ['dName','dMother','dAge','dJob','dCrimeOther','dIdNum','dIdIssue','dIdExpiry','dIdCenter','dAddress','dPhone','dNotes'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('dCrime').value = '';
+  document.getElementById('dHasId').value = 'لا';
+  document.getElementById('dHasPhone').value = 'لا';
+  document.getElementById('dSocial').value = 'أعزب';
+  document.getElementById('editingDefId').value = '';
+  document.getElementById('defFormTitle').textContent = '👤 تسجيل بيانات متهم جديد';
+  resetPhotoUI('def');
+  toggleFields();
+}
+
+function fillDefendantsList() {
+  document.getElementById('defendantsList').innerHTML = defendants.map(d => `<option value="${escapeHtml(d.name)} | ${d.hasId==='نعم'?escapeHtml(d.idNum):'بدون بطاقة'}">`).join('');
+  const detained = defendants.filter(d => d.status === 'محبوس');
+  document.getElementById('detainedList').innerHTML = detained.map(d => `<option value="${escapeHtml(d.name)} | ${d.hasId==='نعم'?escapeHtml(d.idNum):'بدون بطاقة'}">`).join('');
+}
+
+function parseDefInput(input) {
+  const val = input.trim();
+  if (!val) return null;
+  const parts = val.split('|').map(s => s.trim());
+  const name = parts[0], idNum = parts[1];
+  return defendants.find(d => d.name === name && (idNum === 'بدون بطاقة' ? d.hasId === 'لا' : d.idNum === idNum)) || defendants.find(d => d.name === name);
+}
+
+function loadDefendantInfo(prefix) {
+  const inputId = prefix === 'det' ? 'detSearch' : 'relSearch';
+  const infoId = prefix === 'det' ? 'detDefInfo' : 'relDefInfo';
+  const formId = prefix === 'det' ? 'detFormArea' : 'relFormArea';
+  const prevDetId = prefix === 'det' ? 'detPrevDetentions' : null;
+  const def = parseDefInput(document.getElementById(inputId).value);
+  const infoBox = document.getElementById(infoId);
+  const form = document.getElementById(formId);
+
+  if (!def) {
+    infoBox.classList.add('hidden-field');
+    form.classList.add('hidden-field');
+    if(prevDetId) document.getElementById(prevDetId).classList.add('hidden-field');
+    return;
+  }
+  infoBox.classList.remove('hidden-field');
+  form.classList.remove('hidden-field');
+  infoBox.innerHTML = `
+    <div class="item"><b>الاسم</b><span>${escapeHtml(def.name)}</span></div>
+    <div class="item"><b>اسم الأم</b><span>${escapeHtml(def.mother)}</span></div>
+    <div class="item"><b>العمر</b><span>${def.age || '—'} سنة</span></div>
+    <div class="item"><b>المهنة</b><span>${escapeHtml(def.job)}</span></div>
+    <div class="item"><b>التهمة</b><span>${escapeHtml(def.crime)}</span></div>
+    <div class="item"><b>رقم البطاقة</b><span>${escapeHtml(def.idNum)}</span></div>
+    <div class="item"><b>الحالة الحالية</b><span>${getStatusBadge(def.status)}</span></div>
+    ${def.photo ? `<div class="item" style="grid-column:1/-1;"><b>صورة المتهم</b><br><img src="${def.photo}" style="max-width:80px; border-radius:6px; margin-top:5px;"></div>` : ''}
+  `;
+
+  if (prefix === 'det' && prevDetId) {
+    const box = document.getElementById(prevDetId);
+    if (def.detentions && def.detentions.length > 0) {
+      box.classList.remove('hidden-field');
+      box.innerHTML = `
+        <div class="alert-box info" style="margin-bottom:0;">
+          <div style="font-size:22px;">📋</div>
+          <div style="width:100%;">
+            <h3 style="margin-bottom:10px;">سجل أوامر الحبس السابقة (${def.detentions.length})</h3>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${def.detentions.map((det, i) => `
+                <div style="background:rgba(0,0,0,0.3); padding:8px; border-radius:8px; font-size:12px;">
+                  <b>أمر ${i+1}:</b> قضية رقم ${det.caseNum} لسنة ${det.caseYear} | من ${det.start} إلى ${det.end}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      box.classList.add('hidden-field');
+    }
+  }
+
+  if (prefix === 'rel') {
+    if (def.status !== 'محبوس') { toast('⚠️ هذا المتهم غير محبوس حالياً', true); form.classList.add('hidden-field'); }
+    else if (def.detentions && def.detentions.length > 0) {
+      const lastDet = def.detentions[def.detentions.length - 1];
+      infoBox.innerHTML += `<div class="item"><b>بداية الحبس</b><span>${lastDet.start}</span></div><div class="item"><b>نهاية الحبس</b><span>${lastDet.end}</span></div>`;
+    }
+  }
+}
+
+function calcDetEnd() {
+  const start = document.getElementById('detStart').value;
+  const days = parseInt(document.getElementById('detDays').value) || 0;
+  if (start && days > 0) {
+    const d = new Date(start); d.setDate(d.getDate() + days);
+    document.getElementById('detEnd').value = d.toISOString().slice(0,10);
+  }
+}
+
+function saveDetention() {
+  const def = parseDefInput(document.getElementById('detSearch').value);
+  if (!def) return toast('⚠️ اختر متهماً', true);
+  
+  const orderType = document.getElementById('detOrderType').value;
+  const caseNum = document.getElementById('detCaseNum').value.trim();
+  const caseYear = document.getElementById('detCaseYear').value.trim();
+  const start = document.getElementById('detStart').value;
+  const days = parseInt(document.getElementById('detDays').value) || 0;
+  const end = document.getElementById('detEnd').value;
+
+  if (!caseNum) return toast('⚠️ أدخل رقم القضية', true);
+  if (!caseYear) return toast('⚠️ أدخل السنة', true);
+  if (!start) return toast('⚠️ أدخل تاريخ البداية', true);
+  if (!days || days <= 0) return toast('⚠️ أدخل مدة الحبس', true);
+  if (!end) return toast('⚠️ تاريخ الانتهاء غير محسوب', true);
+  if (!pendingPhotos.det) return toast('⚠️ أرفق صورة أمر الحبس', true);
+
+  const idx = defendants.findIndex(d => d.id === def.id);
+  defendants[idx].status = 'محبوس';
+  
+  if (!defendants[idx].detentions) defendants[idx].detentions = [];
+  
+  defendants[idx].detentions.push({
+    id: Date.now(),
+    orderType, caseNum, caseYear, start, days, end, 
+    photo: pendingPhotos.det,
+    recordedAt: nowStr(), recordedDate: todayISO()
+  });
+  
+  log('أمر حبس', `${def.name} - قضية ${caseNum}/${caseYear} - ${days} يوم`);
+  toast('✅ تم تسجيل أمر الحبس بنجاح');
+  saveDB(); clearDetentionForm(); fillDetainedLists(); fillDefendantsList();
+}
+
+function clearDetentionForm() {
+  document.getElementById('detSearch').value = '';
+  document.getElementById('detCaseNum').value = '';
+  document.getElementById('detCaseYear').value = new Date().getFullYear();
+  document.getElementById('detStart').value = '';
+  document.getElementById('detDays').value = '';
+  document.getElementById('detEnd').value = '';
+  document.getElementById('detOrderType').value = 'رئيس المحكمة';
+  document.getElementById('detDefInfo').classList.add('hidden-field');
+  document.getElementById('detPrevDetentions').classList.add('hidden-field');
+  document.getElementById('detFormArea').classList.add('hidden-field');
+  resetPhotoUI('det');
+}
+
+function toggleReleaseFields() {
+  const type = document.getElementById('relType').value;
+  document.getElementById('divReceive').style.display = type === 'استلام' ? 'block' : 'none';
+  document.getElementById('divBail').style.display = type === 'ضمانة' ? 'block' : 'none';
+}
+
+function saveRelease() {
+  const def = parseDefInput(document.getElementById('relSearch').value);
+  if (!def) return toast('⚠️ اختر متهماً', true);
+  if (def.status !== 'محبوس') return toast('⚠️ المتهم غير محبوس', true);
+  const type = document.getElementById('relType').value;
+
+  if (type === 'استلام') {
+    if (!pendingPhotos.rel) return toast('⚠️ أرفق صورة الاستلام', true);
+    const idx = defendants.findIndex(d => d.id === def.id);
+    defendants[idx].status = 'مستلم';
+    defendants[idx].release = { type: 'استلام', photo: pendingPhotos.rel, recordedAt: nowStr(), recordedDate: todayISO() };
+    log('استلام', `استلام: ${def.name}`);
+    toast('✅ تم تسجيل الاستلام');
+  } else {
+    const bailName = document.getElementById('bailName').value.trim();
+    const bailIdNum = document.getElementById('bailIdNum').value.trim();
+    const bailPhone = document.getElementById('bailPhone').value.trim();
+    const bailAmount = document.getElementById('bailAmount').value;
+    const bailDate = document.getElementById('bailDate').value;
+    if (!bailName) return toast('⚠️ أدخل اسم الضامن', true);
+    if (!bailIdNum) return toast('⚠️ أدخل رقم بطاقة الضامن', true);
+    if (!validatePhone(bailPhone)) return toast('⚠️ هاتف الضامن غير صحيح', true);
+    if (!bailAmount || parseFloat(bailAmount) <= 0) return toast('⚠️ أدخل قيمة الضمانة', true);
+    if (!bailDate) return toast('⚠️ أدخل تاريخ الإطلاق', true);
+    if (!pendingPhotos.bail) return toast('⚠️ أرفق صورة تصريح الإطلاق', true);
+
+    const idx = defendants.findIndex(d => d.id === def.id);
+    defendants[idx].status = 'ضمانة';
+    defendants[idx].release = {
+      type: 'ضمانة', bailName, bailIdNum, bailPhone, bailAmount: parseFloat(bailAmount), bailDate,
+      notes: document.getElementById('bailNotes').value, photo: pendingPhotos.bail,
+      recordedAt: nowStr(), recordedDate: todayISO()
+    };
+    log('إطلاق بضمانة', `${def.name} - ضامن: ${bailName}`);
+    toast('✅ تم تسجيل الإطلاق بضمانة');
+  }
+  saveDB(); clearReleaseForm(); fillDetainedLists(); fillDefendantsList();
+}
+
+function clearReleaseForm() {
+  document.getElementById('relSearch').value = '';
+  document.getElementById('relType').value = 'استلام';
+  document.getElementById('relDefInfo').classList.add('hidden-field');
+  document.getElementById('relFormArea').classList.add('hidden-field');
+  ['bailName','bailIdNum','bailPhone','bailAmount','bailDate','bailNotes'].forEach(i => document.getElementById(i).value = '');
+  resetPhotoUI('rel'); resetPhotoUI('bail'); toggleReleaseFields();
+}
+
+function fillDetainedLists() {
+  const detained = defendants.filter(d => d.status === 'محبوس');
+  document.getElementById('detainedList').innerHTML = detained.map(d => `<option value="${escapeHtml(d.name)} | ${d.hasId==='نعم'?escapeHtml(d.idNum):'بدون بطاقة'}">`).join('');
+}
+
+function saveSummons() {
+  const name = document.getElementById('sName').value.trim();
+  const job = document.getElementById('sJob').value.trim();
+  const reason = document.getElementById('sReason').value.trim();
+  const address = document.getElementById('sAddress').value.trim();
+  
+  if (!name) return toast('⚠️ أدخل اسم الشخص', true);
+  if (!job) return toast('⚠️ أدخل المهنة', true);
+  if (!reason) return toast('⚠️ أدخل سبب الحضور', true);
+  if (!address) return toast('⚠️ أدخل محل الإقامة', true);
+  if (!pendingPhotos.sum) return toast('⚠️ أرفق صورة الإحضار', true);
+
+  const record = {
+    id: Date.now(),
+    name, job, reason, address,
+    photo: pendingPhotos.sum,
+    recordedAt: nowStr(), recordedDate: todayISO()
+  };
+  summons.unshift(record);
+  log('إحضار قهري', `الشخص: ${name}`);
+  toast('✅ تم تسجيل الإحضار القهري');
+  saveDB();
+  clearSummonsForm();
+  renderSummons();
+}
+
+function clearSummonsForm() {
+  ['sName','sJob','sReason','sAddress'].forEach(i => document.getElementById(i).value = '');
+  resetPhotoUI('sum');
+}function renderSummons() {
+  const tbody = document.getElementById('summonsBody');
+  if (!summons.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">⚖️</div><p>لا توجد أوامر إحضار</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = summons.map(s => `
+    <tr>
+      <td>${s.id.toString().slice(-6)}</td>
+      <td style="color:var(--primary); font-weight:bold;">${s.recordedDate}</td>
+      <td><b>${escapeHtml(s.name)}</b></td>
+      <td>${escapeHtml(s.job)}</td>
+      <td>${escapeHtml(s.reason)}</td>
+      <td>${escapeHtml(s.address)}</td>
+      <td><img src="${s.photo}" style="width:36px; height:36px; object-fit:cover; border-radius:8px; cursor:pointer;" onclick="showImgDirect('${s.photo.replace(/'/g,'')}')"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteSummons(${s.id})">🗑</button></td>
+    </tr>
+  `).join('');
+}
+
+function deleteSummons(id) {
+  if (!confirm('حذف سجل الإحضار؟')) return;
+  summons = summons.filter(x => x.id !== id);
+  saveDB();
+  log('حذف إحضار', `تم الحذف`);
+  renderSummons();
+  toast('🗑 تم الحذف');
+}
+
+function getStatusBadge(status) {
+  const map = {
+    'مسجل': '<span class="badge badge-info">📝 مسجل</span>',
+    'محبوس': '<span class="badge badge-no">🔒 محبوس</span>',
+    'مستلم': '<span class="badge badge-yes">✅ مستلم</span>',
+    'ضمانة': '<span class="badge badge-gold">💰 ضمانة</span>'
+  };
+  return map[status] || status;
+}
+
+function doSearch() {
+  const name = document.getElementById('srName').value.toLowerCase().trim();
+  const mother = document.getElementById('srMother').value.toLowerCase().trim();
+  const idNum = document.getElementById('srIdNum').value.toLowerCase().trim();
+  const crime = document.getElementById('srCrime').value;
+  const status = document.getElementById('srStatus').value;
+  const phone = document.getElementById('srPhone').value.toLowerCase().trim();
+
+  const results = defendants.filter(d => {
+    return (!name || d.name.toLowerCase().includes(name)) &&
+           (!mother || d.mother.toLowerCase().includes(mother)) &&
+           (!idNum || d.idNum.toLowerCase().includes(idNum)) &&
+           (!crime || d.crime === crime) &&
+           (!status || d.status === status) &&
+           (!phone || d.phone.includes(phone));
+  });
+
+  const el = document.getElementById('searchResults');
+  if (!results.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>لا توجد نتائج</p></div>'; return; }
+  el.innerHTML = `<p style="color:var(--muted); font-size:12px; margin-bottom:10px;">عدد النتائج: ${results.length}</p>` +
+    results.map(d => `
+      <div class="search-result-item" onclick="showDetail(${d.id})">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${d.photo ? `<img src="${d.photo}" style="width:40px; height:50px; object-fit:cover; border-radius:6px;">` : ''}
+            <div>
+              <b style="font-size:14px;">${escapeHtml(d.name)}</b> <span style="color:var(--muted); font-size:12px;">| ${escapeHtml(d.mother)}</span>
+            </div>
+          </div>
+          ${getStatusBadge(d.status)}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:5px;">التهمة: ${escapeHtml(d.crime)} | العمر: ${d.age || '—'} | البطاقة: ${escapeHtml(d.idNum)} | الهاتف: ${escapeHtml(d.phone)}</div>
+        ${d.detentions && d.detentions.length > 0 ? `<div style="font-size:11px; color:var(--warning); margin-top:4px;">🔒 آخر حبس: ${d.detentions[d.detentions.length-1].start} إلى ${d.detentions[d.detentions.length-1].end}</div>` : ''}
+      </div>`).join('');
+}
+
+function renderRecords() {
+  const q = document.getElementById('recSearch').value.toLowerCase().trim();
+  const status = document.getElementById('recStatus').value;
+  const from = document.getElementById('recFrom').value;
+  const to = document.getElementById('recTo').value;
+
+  const list = defendants.filter(d => {
+    const matchQ = !q || d.name.toLowerCase().includes(q) || d.mother.toLowerCase().includes(q) || d.idNum.includes(q) || d.crime.includes(q) || d.phone.includes(q);
+    const matchS = !status || d.status === status;
+    const matchFrom = !from || d.registeredDate >= from;
+    const matchTo = !to || d.registeredDate <= to;
+    return matchQ && matchS && matchFrom && matchTo;
+  });
+
+  document.getElementById('recCount').textContent = `عدد النتائج: ${list.length} من ${defendants.length}`;
+  const tbody = document.getElementById('recordsBody');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><p>لا توجد سجلات</p></div></td></tr>'; return; }
+  tbody.innerHTML = list.map(d => `
+    <tr>
+      <td>${d.id.toString().slice(-6)}</td>
+      <td>${d.photo ? `<img src="${d.photo}" style="width:30px; height:40px; object-fit:cover; border-radius:4px; cursor:pointer;" onclick="showImgDirect('${d.photo.replace(/'/g,'')}')">` : '—'}</td>
+      <td style="color:var(--primary); font-weight:bold;">${d.registeredDate}</td>
+      <td><b>${escapeHtml(d.name)}</b></td>
+      <td>${escapeHtml(d.mother)}</td>
+      <td>${d.age || '—'}</td>
+      <td>${escapeHtml(d.crime)}</td>
+      <td>${escapeHtml(d.idNum)}</td>
+      <td>${getStatusBadge(d.status)}</td>
+      <td><div class="actions-cell">
+        <button class="btn btn-info btn-sm" style="background:var(--primary); color:#fff;" onclick="showDetail(${d.id})" title="تفاصيل">👁️</button>
+        <button class="btn btn-warning btn-sm" onclick="openEdit(${d.id})" title="تعديل">✏️</button>
+        <button class="btn btn-primary btn-sm" onclick="printRecord(${d.id})" title="طباعة">🖨</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDefendant(${d.id})" title="حذف">🗑</button>
+      </div></td>
+    </tr>`).join('');
+}
+function resetRecFilters() { ['recSearch','recStatus','recFrom','recTo'].forEach(i => document.getElementById(i).value = ''); renderRecords(); }
+
+function deleteDefendant(id) {
+  if (!confirm('هل أنت متأكد من حذف هذا السجل بالكامل؟')) return;
+  const d = defendants.find(x => x.id === id);
+  defendants = defendants.filter(x => x.id !== id);
+  saveDB();
+  log('حذف متهم', `حذف: ${d ? d.name : id}`);
+  renderRecords(); fillDefendantsList(); fillDetainedLists();
+  toast('🗑 تم الحذف');
+}
+
+function showDetail(id) {
+  const d = defendants.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('detailContent').innerHTML = `
+    <h2 style="margin-bottom:16px; color:var(--text); border-right:4px solid var(--primary); padding-right:12px;">👤 ملف المتهم</h2>
+    <div style="display:flex; gap:15px; margin-bottom:15px; flex-wrap:wrap;">
+      ${d.photo ? `<div><img src="${d.photo}" style="width:120px; height:180px; object-fit:cover; border-radius:10px; border:2px solid var(--primary); cursor:pointer;" onclick="showImgDirect('${d.photo.replace(/'/g,'')}')"></div>` : '<div style="width:120px; height:180px; border-radius:10px; border:2px dashed var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px;">لا توجد صورة</div>'}
+      <div class="def-info-box" style="flex:1; margin:0; align-content: start;">
+        <div class="item"><b>الاسم</b><span>${escapeHtml(d.name)}</span></div>
+        <div class="item"><b>اسم الأم</b><span>${escapeHtml(d.mother)}</span></div>
+        <div class="item"><b>العمر</b><span>${d.age || '—'} سنة</span></div>
+        <div class="item"><b>المهنة</b><span>${escapeHtml(d.job)}</span></div>
+        <div class="item"><b>التهمة</b><span>${escapeHtml(d.crime)}</span></div>
+        <div class="item"><b>رقم البطاقة</b><span>${escapeHtml(d.idNum)}</span></div>
+        <div class="item"><b>تاريخ الإصدار</b><span>${d.idIssue || '—'}</span></div>
+        <div class="item"><b>تاريخ الانتهاء</b><span>${d.idExpiry || '—'}</span></div>
+        <div class="item"><b>مركز الإصدار</b><span>${escapeHtml(d.idCenter || '—')}</span></div>
+        <div class="item"><b>الحالة الاجتماعية</b><span>${d.social}</span></div>
+        <div class="item"><b>الهاتف</b><span>${escapeHtml(d.phone)}</span></div>
+        <div class="item" style="grid-column:1/-1;"><b>العنوان</b><span>${escapeHtml(d.address)}</span></div>
+        <div class="item"><b>الحالة</b><span>${getStatusBadge(d.status)}</span></div>
+        <div class="item"><b>وقت التسجيل</b><span>${d.registeredAt}</span></div>
+      </div>
+    </div>
+    
+    ${d.detentions && d.detentions.length > 0 ? d.detentions.map((det, i) => `
+      <h3 style="color:var(--danger); margin:14px 0 8px; font-size:14px;">🔒 أمر الحبس رقم (${i+1})</h3>
+      <div class="def-info-box" style="border-color:var(--danger); background:rgba(239,68,68,0.08);">
+        <div class="item"><b>نوع الأمر</b><span>${det.orderType}</span></div>
+        <div class="item"><b>رقم القضية</b><span>${det.caseNum} لسنة ${det.caseYear}</span></div>
+        <div class="item"><b>البداية</b><span>${det.start}</span></div>
+        <div class="item"><b>المدة</b><span>${det.days} يوم</span></div>
+        <div class="item"><b>النهاية</b><span>${det.end}</span></div>
+        <div class="item" style="grid-column:1/-1;"><b>صورة الأمر</b><img src="${det.photo}" style="max-width:120px; border-radius:8px; cursor:pointer; margin-top:5px;" onclick="showImgDirect('${det.photo.replace(/'/g,'')}')"></div>
+      </div>
+    `).join('') : ''}
+
+    ${d.release ? `
+      <h3 style="color:var(--success); margin:14px 0 8px; font-size:14px;">${d.release.type === 'ضمانة' ? '💰 إطلاق بضمانة' : '✅ استلام'}</h3>
+      <div class="def-info-box" style="border-color:var(--success); background:rgba(16,185,129,0.08);">
+        ${d.release.type === 'ضمانة' ? `
+          <div class="item"><b>الضامن</b><span>${escapeHtml(d.release.bailName)}</span></div>
+          <div class="item"><b>بطاقة الضامن</b><span>${escapeHtml(d.release.bailIdNum)}</span></div>
+          <div class="item"><b>هاتف الضامن</b><span>${escapeHtml(d.release.bailPhone)}</span></div>
+          <div class="item"><b>قيمة الضمانة</b><span>${d.release.bailAmount}</span></div>
+          <div class="item"><b>تاريخ الإطلاق</b><span>${d.release.bailDate}</span></div>` : ''}
+        <div class="item"><b>وقت التسجيل</b><span>${d.release.recordedAt}</span></div>
+        <div class="item" style="grid-column:1/-1;"><b>صورة المستند</b><img src="${d.release.photo}" style="max-width:120px; border-radius:8px; cursor:pointer; margin-top:5px;" onclick="showImgDirect('${d.release.photo.replace(/'/g,'')}')"></div>
+      </div>` : ''}
+    <div style="margin-top:18px; text-align:left;"><button class="btn btn-primary" onclick="printRecord(${d.id})">🖨 طباعة الملف</button></div>`;
+  document.getElementById('detailModal').classList.add('show');
+}
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('show'); }
+function showImgDirect(src) { document.getElementById('modalImg').src = src; document.getElementById('imgModal').classList.add('show'); }
+function closeModal() { document.getElementById('imgModal').classList.remove('show'); }
+
+function openEdit(id) {
+  const d = defendants.find(x => x.id === id);
+  if (!d) return;
+  editingDef = d;
+  document.getElementById('edName').value = d.name;
+  document.getElementById('edMother').value = d.mother;
+  document.getElementById('edAge').value = d.age || '';
+  document.getElementById('edCrime').value = d.crime;
+  document.getElementById('edIdNum').value = d.idNum;
+  document.getElementById('edPhone').value = d.phone;
+  document.getElementById('edAddress').value = d.address;
+  document.getElementById('edNotes').value = d.notes || '';
+  document.getElementById('editModal').classList.add('show');
+}
+function closeEditModal() { document.getElementById('editModal').classList.remove('show'); editingDef = null; }
+function saveEdit() {
+  if (!editingDef) return;
+  const idx = defendants.findIndex(d => d.id === editingDef.id);
+  if (idx === -1) return;
+  const name = document.getElementById('edName').value.trim();
+  if (!name) return toast('⚠️ أدخل الاسم', true);
+  Object.assign(defendants[idx], {
+    name, mother: document.getElementById('edMother').value.trim(), age: document.getElementById('edAge').value, crime: document.getElementById('edCrime').value.trim(),
+    idNum: document.getElementById('edIdNum').value.trim(), phone: document.getElementById('edPhone').value.trim(),
+    address: document.getElementById('edAddress').value.trim(), notes: document.getElementById('edNotes').value
+  });
+  saveDB(); log('تعديل', `تعديل: ${name}`); closeEditModal(); renderRecords(); doSearch(); toast('✅ تم التعديل');
+}
+
+function printRecord(id) {
+  const d = defendants.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('printArea').innerHTML = `
+    <div class="print-doc">
+      <h1>⚖️ ملف متهم - نظام إدارة المتهمين</h1>
+      <div class="print-header-flex">
+        <div class="print-info-flex">
+          <div class="row"><span>الاسم:</span><b>${escapeHtml(d.name)}</b></div>
+          <div class="row"><span>اسم الأم:</span><b>${escapeHtml(d.mother)}</b></div>
+          <div class="row"><span>العمر:</span><b>${d.age || '—'} سنة</b></div>
+          <div class="row"><span>المهنة:</span><b>${escapeHtml(d.job)}</b></div>
+          <div class="row"><span>التهمة:</span><b>${escapeHtml(d.crime)}</b></div>
+          <div class="row"><span>رقم البطاقة:</span><b>${escapeHtml(d.idNum)}</b></div>
+          ${d.hasId === 'نعم' ? `
+          <div class="row"><span>تاريخ الإصدار:</span><b>${d.idIssue}</b></div>
+          <div class="row"><span>تاريخ الانتهاء:</span><b>${d.idExpiry}</b></div>
+          <div class="row"><span>مركز الإصدار:</span><b>${escapeHtml(d.idCenter)}</b></div>` : ''}
+          <div class="row"><span>الحالة الاجتماعية:</span><b>${d.social}</b></div>
+          <div class="row"><span>الهاتف:</span><b>${escapeHtml(d.phone)}</b></div>
+          <div class="row"><span>العنوان:</span><b>${escapeHtml(d.address)}</b></div>
+          <div class="row"><span>الحالة:</span><b>${d.status}</b></div>
+          <div class="row"><span>وقت التسجيل:</span><b>${d.registeredAt}</b></div>
+        </div>
+        ${d.photo ? `<img src="${d.photo}" class="print-photo">` : `<div class="print-photo" style="display:flex; align-items:center; justify-content:center; background:#eee;">لا توجد صورة</div>`}
+      </div>
+      
+      ${d.detentions && d.detentions.length > 0 ? d.detentions.map((det, i) => `
+        <div style="page-break-inside: avoid; margin-top: 20px;">
+          <h2>🔒 أمر الحبس رقم (${i+1})</h2>
+          <div class="print-header-flex">
+            <div class="print-info-flex">
+              <div class="row"><span>نوع الأمر:</span><b>${det.orderType}</b></div>
+              <div class="row"><span>رقم القضية:</span><b>${det.caseNum} لسنة ${det.caseYear}</b></div>
+              <div class="row"><span>البداية:</span><b>${det.start}</b></div>
+              <div class="row"><span>المدة:</span><b>${det.days} يوم</b></div>
+              <div class="row"><span>النهاية:</span><b>${det.end}</b></div>
+            </div>
+            ${det.photo ? `<img src="${det.photo}" style="width: 8cm; max-height: 6cm; object-fit: contain; border: 1px solid #000; border-radius: 4px;">` : ''}
+          </div>
+        </div>
+      `).join('') : ''}
+      
+      ${d.release ? `
+        <div style="page-break-inside: avoid; margin-top: 20px;">
+          <h2>${d.release.type === 'ضمانة' ? '💰 إطلاق بضمانة' : '✅ استلام المتهم'}</h2>
+          <div class="print-header-flex">
+            <div class="print-info-flex">
+              ${d.release.type === 'ضمانة' ? `
+                <div class="row"><span>الضامن:</span><b>${escapeHtml(d.release.bailName)}</b></div>
+                <div class="row"><span>بطاقة الضامن:</span><b>${escapeHtml(d.release.bailIdNum)}</b></div>
+                <div class="row"><span>هاتف الضامن:</span><b>${escapeHtml(d.release.bailPhone)}</b></div>
+                <div class="row"><span>قيمة الضمانة:</span><b>${d.release.bailAmount}</b></div>
+                <div class="row"><span>تاريخ الإطلاق:</span><b>${d.release.bailDate}</b></div>
+              ` : ''}
+              <div class="row"><span>وقت التسجيل:</span><b>${d.release.recordedAt}</b></div>
+            </div>
+            ${d.release.photo ? `<img src="${d.release.photo}" style="width: 8cm; max-height: 6cm; object-fit: contain; border: 1px solid #000; border-radius: 4px;">` : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      <p style="text-align:center; margin-top:20px; font-size:11px; border-top: 1px dashed #000; padding-top: 10px;">طُبع في: ${nowStr()}</p>
+    </div>`;
+  window.print();
+}
+
+function renderDashboard() {
+  const alerts = document.getElementById('alertsContainer');
+  const detained = defendants.filter(d => d.status === 'محبوس' && d.detentions && d.detentions.length > 0);
+  
+  const expiring = detained.filter(d => {
+    const lastDet = d.detentions[d.detentions.length - 1];
+    const end = new Date(lastDet.end); const now = new Date(todayISO());
+    const diff = (end - now) / (1000*60*60*24);
+    return diff >= 0 && diff <= 7;
+  });
+  const expired = detained.filter(d => {
+    const lastDet = d.detentions[d.detentions.length - 1];
+    return lastDet.end < todayISO();
+  });
+
+  let html = '';
+  if (expired.length) html += `<div class="alert-box"><div style="font-size:22px;">🚨</div><div><h3>أوامر حبس منتهية!</h3><p>${expired.map(d => escapeHtml(d.name) + ' (انتهى: ' + d.detentions[d.detentions.length - 1].end + ')').join(' • ')}</p></div></div>`;
+  if (expiring.length) html += `<div class="alert-box warning"><div style="font-size:22px;">⏰</div><div><h3>أوامر تنتهي خلال 7 أيام</h3><p>${expiring.map(d => escapeHtml(d.name) + ' (' + d.detentions[d.detentions.length - 1].end + ')').join(' • ')}</p></div></div>`;
+  alerts.innerHTML = html;
+
+  document.getElementById('stTotal').textContent = defendants.length;
+  document.getElementById('stDetained').textContent = defendants.filter(d => d.status === 'محبوس').length;
+  document.getElementById('stReleased').textContent = defendants.filter(d => d.status === 'مستلم').length;
+  document.getElementById('stBail').textContent = defendants.filter(d => d.status === 'ضمانة').length;
+  document.getElementById('stSummons').textContent = summons.length;
+
+  const days = [], counts = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const iso = dt.toISOString().slice(0,10);
+    days.push(dt.toLocaleDateString('ar-EG', {weekday:'short'}));
+    counts.push(defendants.filter(d => d.registeredDate === iso).length);
+  }
+  const ctx = document.getElementById('chart7days').getContext('2d');
+  if (chart1) chart1.destroy();
+  chart1 = new Chart(ctx, {
+    type: 'line',
+    data: { labels: days, datasets: [{ label: 'تسجيلات', data: counts, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.2)', fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: '#3b82f6' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') }, grid: { color: 'rgba(148,163,184,0.1)' } },
+                y: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') }, grid: { color: 'rgba(148,163,184,0.1)' }, beginAtZero: true } } }
+  });
+
+  const cc = {};
+  defendants.forEach(d => { cc[d.crime] = (cc[d.crime]||0)+1; });
+  const sorted = Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const el1 = document.getElementById('topCrimes');
+  if (!sorted.length) el1.innerHTML = '<div class="empty-state"><div class="icon">⚖️</div><p>لا توجد بيانات</p></div>';
+  else {
+    const max = sorted[0][1];
+    el1.innerHTML = sorted.map(([crime, c], i) => `
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="width:26px; height:26px; background:var(--primary); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px;">${i+1}</div>
+        <div style="flex:1;"><div style="font-weight:600; font-size:12px;">${escapeHtml(crime)}</div>
+        <div style="background:rgba(255,255,255,0.1); height:6px; border-radius:20px; overflow:hidden; margin-top:3px;"><div style="height:100%; background:var(--primary); width:${(c/max)*100}%;"></div></div></div>
+        <div style="font-weight:bold; color:var(--primary); font-size:12px;">${c}</div>
+      </div>`).join('');
+  }
+  const el2 = document.getElementById('expiringSoon');
+  if (!expiring.length) el2.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>لا توجد أوامر على وشك الانتهاء</p></div>';
+  else {
+    el2.innerHTML = expiring.map(d => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border); font-size:12px;">
+        <span><b>${escapeHtml(d.name)}</b> - ${escapeHtml(d.crime)}</span>
+        <span class="badge badge-warn">${d.detentions[d.detentions.length - 1].end}</span>
+      </div>`).join('');
+  }
+}
+
+function renderAnalytics() {
+  const crime = document.getElementById('anCrime').value;
+  const status = document.getElementById('anStatus').value;
+  const from = document.getElementById('anFrom').value;
+  const to = document.getElementById('anTo').value;
+  let filtered = defendants;
+  if (crime) filtered = filtered.filter(d => d.crime === crime);
+  if (status) filtered = filtered.filter(d => d.status === status);
+  if (from) filtered = filtered.filter(d => d.registeredDate >= from);
+  if (to) filtered = filtered.filter(d => d.registeredDate <= to);
+  const el = document.getElementById('anResults');
+  if (!filtered.length) el.innerHTML = '<div class="empty-state"><div class="icon">📊</div><p>لا توجد نتائج</p></div>';
+  else {
+    const detained = filtered.filter(d => d.status === 'محبوس').length;
+    const bail = filtered.filter(d => d.status === 'ضمانة').length;
+    const received = filtered.filter(d => d.status === 'مستلم').length;
+    el.innerHTML = `
+      <div class="dash-grid">
+        <div class="dash-card"><div class="num">${filtered.length}</div><div class="lbl">النتائج</div></div>
+        <div class="dash-card danger"><div class="num" style="color:#f87171;">${detained}</div><div class="lbl">محبوس</div></div>
+        <div class="dash-card gold"><div class="num" style="color:#d4af37;">${bail}</div><div class="lbl">ضمانة</div></div>
+        <div class="dash-card success"><div class="num" style="color:#34d399;">${received}</div><div class="lbl">مستلم</div></div>
+      </div>`;
+  }
+  const cc = {};
+  defendants.forEach(d => { cc[d.crime] = (cc[d.crime]||0)+1; });
+  const colors = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#6366f1'];
+  const ctx1 = document.getElementById('chartCrimes').getContext('2d');
+  if (chartCrimes) chartCrimes.destroy();
+  chartCrimes = new Chart(ctx1, { type: 'doughnut',
+    data: { labels: Object.keys(cc), datasets: [{ data: Object.values(cc), backgroundColor: colors }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: getComputedStyle(document.body).getPropertyValue('--text'), font: { size: 10 } } } } } });
+  const sc = {};
+  defendants.forEach(d => { sc[d.status] = (sc[d.status]||0)+1; });
+  const scColors = { 'مسجل': '#3b82f6', 'محبوس': '#ef4444', 'مستلم': '#10b981', 'ضمانة': '#d4af37' };
+  const ctx2 = document.getElementById('chartStatus').getContext('2d');
+  if (chartStatus) chartStatus.destroy();
+  chartStatus = new Chart(ctx2, { type: 'bar',
+    data: { labels: Object.keys(sc), datasets: [{ data: Object.values(sc), backgroundColor: Object.keys(sc).map(k => scColors[k] || '#888') }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') }, grid: { display: false } },
+                y: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') }, grid: { color: 'rgba(148,163,184,0.1)' }, beginAtZero: true } } } });
+}
+
+// ===== نظام التقارير الذكية =====
+function generateReport() {
+  if (!defendants.length) {
+    document.getElementById('reportText').value = "لا توجد بيانات كافية لإنشاء تقرير حالياً.";
+    return;
+  }
+
+  const total = defendants.length;
+  const detained = defendants.filter(d => d.status === 'محبوس').length;
+  const released = defendants.filter(d => d.status === 'مستلم').length;
+  const bailed = defendants.filter(d => d.status === 'ضمانة').length;
+  const detainedPercent = ((detained / total) * 100).toFixed(1);
+
+  const crimes = {};
+  defendants.forEach(d => { crimes[d.crime] = (crimes[d.crime] || 0) + 1; });
+  const sortedCrimes = Object.entries(crimes).sort((a,b) => b[1] - a[1]);
+  const topCrime = sortedCrimes[0] ? sortedCrimes[0][0] : '';
+  const topCrimeCount = sortedCrimes[0] ? sortedCrimes[0][1] : 0;
+
+  const summonsCount = summons.length;
+
+  let report = `📌 التقرير الأمني والقضائي الشامل\n`;
+  report += `التاريخ: ${nowStr()}\n`;
+  report += `=========================================\n\n`;
+  report += `أولاً: الملخص التنفيذي\n`;
+  report += `بلغ إجمالي عدد المتهمين المسجلين في النظام (${total}) متهماً. ويوجد حالياً (${detained}) محبوسون بنسبة (${detainedPercent}%) من الإجمالي، بينما تم إطلاق سراح (${released}) متهماً، وخرج (${bailed}) بضمانة. كما تم تسجيل (${summonsCount}) أمر إحضار قهري.\n\n`;
+  
+  report += `ثانياً: تحليل الجرائم الأكثر شيوعاً\n`;
+  if (topCrime) {
+    report += `أظهرت البيانات أن تهمة (${topCrime}) هي الأكثر تكراراً، حيث بلغ عدد المتهمين فيها (${topCrimeCount}) متهماً. وتليها في المرتبة الثانية تهمة (${sortedCrimes[1] ? sortedCrimes[1][0] : 'لا يوجد'}).\n\n`;
+  }
+
+  report += `ثالثاً: الاستنتاجات والحلول المقترحة\n`;
+  if (topCrime === 'سرقة') {
+    report += `1. بناءً على ارتفاع معدل جرائم السرقة، يُقترح تكثيف الدوريات الأمنية في المناطق التي شهدت أعلى معدلات بلاغات.\n`;
+    report += `2. التنسيق مع الجهات المحلية لتحسين الإضاءة العامة وتركيب كاميرات مراقبة في النقاط السوداء.\n`;
+  } else if (topCrime === 'مخدرات') {
+    report += `1. ضرورة تكثيف حملات التوعية الأسرية والمدرسية حول مخاطر المخدرات.\n`;
+    report += `2. تفعيل دور الرقابة على المنافذ الحدودية لضبط عمليات التهريب.\n`;
+  } else {
+    report += `1. يُوصى بزيادة الاهتمام بالجانب التوعوي للحد من تكرار هذه الجرائم.\n`;
+  }
+
+  if (parseFloat(detainedPercent) > 50) {
+    report += `3. نسبة المحبوسين مرتفعة، مما يستدعي مراجعة ملفاتهم القضائية لتسريع إجراءات المحاكمة أو النظر في الإفراج المشروط لمن يستحق.\n`;
+  } else {
+    report += `3. معدل الحبس الاحتياطي ضمن الحدود المعقولة، يجب الاستمرار في متابعة أوامر الحبس التي تنتهي قريباً.\n`;
+  }
+
+  document.getElementById('reportText').value = report;
+}
+
+function printReport() {
+  const text = document.getElementById('reportText').value;
+  if (!text) return toast('⚠️ لا يوجد تقرير للطباعة', true);
+  
+  // تحويل النص إلى فقرات
+  const formattedText = text.replace(/\n/g, '<br>');
+
+  // التقاط صور الرسوم البيانية كـ Base64
+  const chart7Img = chart1 ? chart1.toBase64Image() : null;
+  const chartCrimesImg = chartCrimes ? chartCrimes.toBase64Image() : null;
+  const chartStatusImg = chartStatus ? chartStatus.toBase64Image() : null;
+
+  document.getElementById('printArea').innerHTML = `
+    <div class="print-doc" style="page-break-after: always;">
+      <h1>📄 التقرير الأمني والقضائي الشامل</h1>
+      <div style="font-size:14px; line-height: 1.8; text-align: justify; padding: 10px;">
+        ${formattedText}
+      </div>
+      <p style="text-align:center; margin-top:30px; font-size:11px; border-top: 1px dashed #000; padding-top: 10px;">توقيع مدير النظام: _______________</p>
+    </div>
+
+    <div style="page-break-after: always; padding-top: 20px;">
+      <h1 style="text-align:center; font-size:18px; margin-bottom: 20px;">📊 المرفقات: الرسوم البيانية</h1>
+      
+      <div style="margin-bottom: 30px;">
+        <h2 style="background:#eee; padding:5px; border:1px solid #ccc;">1. حركة الحبس - آخر 7 أيام</h2>
+        ${chart7Img ? `<img src="${chart7Img}" style="width: 100%; max-height: 400px; object-fit: contain;">` : '<p>لا يوجد رسم بياني</p>'}
+      </div>
+
+      <div style="margin-bottom: 30px;">
+        <h2 style="background:#eee; padding:5px; border:1px solid #ccc;">2. توزيع التهم</h2>
+        ${chartCrimesImg ? `<img src="${chartCrimesImg}" style="width: 100%; max-height: 400px; object-fit: contain;">` : '<p>لا يوجد رسم بياني</p>'}
+      </div>
+
+      <div style="margin-bottom: 30px;">
+        <h2 style="background:#eee; padding:5px; border:1px solid #ccc;">3. حالات المتهمين</h2>
+        ${chartStatusImg ? `<img src="${chartStatusImg}" style="width: 100%; max-height: 400px; object-fit: contain;">` : '<p>لا يوجد رسم بياني</p>'}
+      </div>
+    </div>
+  `;
+  window.print();
+}
+
+function renderAudit() {
+  const el = document.getElementById('auditList');
+  if (!auditLog.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>لا يوجد نشاط</p></div>'; return; }
+  el.innerHTML = auditLog.map(a => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:9px; border-bottom:1px solid var(--border); gap:10px; flex-wrap:wrap;">
+      <div><span class="badge badge-info">${escapeHtml(a.action)}</span> ${escapeHtml(a.details)}</div>
+      <small style="color:var(--muted);">${a.time}</small>
+    </div>`).join('');
+}
+function clearAudit() {
+  if (!confirm('مسح سجل النشاط؟')) return;
+  auditLog = []; saveDB(); renderAudit();
+}
+
+function exportAllCSV() {
+  if (!defendants.length && !summons.length) return toast('⚠️ لا توجد بيانات', true);
+  const head = ['#','التاريخ','الاسم','اسم الأم','العمر','المهنة','التهمة','رقم البطاقة','تاريخ الإصدار','تاريخ الانتهاء','مركز الإصدار','الحالة الاجتماعية','الهاتف','العنوان','الحالة','عدد أوامر الحبس','آخر قضية','الضامن','قيمة الضمانة'];
+  const rows = defendants.map(d => {
+    const lastDet = d.detentions && d.detentions.length > 0 ? d.detentions[d.detentions.length - 1] : null;
+    return [d.id.toString().slice(-6), d.registeredDate, d.name, d.mother, d.age, d.job, d.crime, d.idNum, d.idIssue, d.idExpiry, d.idCenter, d.social, d.phone, d.address, d.status, d.detentions ? d.detentions.length : 0, lastDet ? `${lastDet.caseNum}/${lastDet.caseYear}` : '', d.release&&d.release.bailName?d.release.bailName:'', d.release&&d.release.bailAmount?d.release.bailAmount:''];
+  });
+  const csv = '\uFEFF' + [head, ...rows].map(r => r.map(c => `"${(c||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'المتهمون_' + todayISO() + '.csv';
+  a.click();
+  toast('⬇ تم التصدير');
+}
+function exportJSON() {
+  const data = { defendants, summons, auditLog, exportedAt: nowStr(), version: 5 };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'backup_المتهمين_' + todayISO() + '.json';
+  a.click();
+  log('نسخة احتياطية', 'تم تصدير نسخة');
+  toast('💾 تم الحفظ');
+}
+function importJSON(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.defendants) throw new Error('ملف غير صحيح');
+      if (!confirm(`استبدال البيانات بـ ${data.defendants.length} سجل و ${data.summons ? data.summons.length : 0} إحضار قهري؟`)) return;
+      defendants = data.defendants; 
+      summons = data.summons || [];
+      auditLog = data.auditLog || []; 
+      saveDB();
+      log('استيراد', 'تم الاستيراد'); initApp(); toast('✅ تم الاستيراد');
+    } catch { toast('❌ ملف غير صالح', true); }
+  };
+  r.readAsText(f); e.target.value = '';
+}
+function clearAllData() {
+  if (!confirm('⚠️ حذف كل البيانات نهائياً؟')) return;
+  if (!confirm('تأكيد أخير؟')) return;
+  defendants = []; summons = []; auditLog = []; saveDB(); initApp(); toast('🗑 تم الحذف');
+}
+
+function initApp() {
+  if (localStorage.getItem('court_theme') === 'light') document.body.classList.add('light');
+  fillDefendantsList(); fillDetainedLists(); toggleFields(); toggleReleaseFields();
+  document.getElementById('detCaseYear').value = new Date().getFullYear();
+  const tabEl = document.querySelector(`[data-tab="${currentTab}"]`);
+  if (tabEl) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tabEl.classList.add('active');
+    const sec = document.getElementById('sec-' + currentTab);
+    if (sec) sec.classList.add('active');
+  }
+  if (currentTab === 'dashboard') renderDashboard();
+  if (currentTab === 'records') renderRecords();
+  if (currentTab === 'summons') renderSummons();
+  if (currentTab === 'analytics') renderAnalytics();
+  if (currentTab === 'report') generateReport();
+  if (currentTab === 'audit') renderAudit();
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (currentTab === 'new-defendant') saveDefendant(); }
+  if (e.key === 'Escape') { closeModal(); closeDetailModal(); closeEditModal(); }
+});
+</script>
+</body>
+</html>
